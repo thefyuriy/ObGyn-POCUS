@@ -1,0 +1,5 @@
+.checks/
+.phone-test/
+.qr-test/
+node_modules/
+.DS_Store
