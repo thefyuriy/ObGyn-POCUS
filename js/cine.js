@@ -45,7 +45,7 @@
   function idx(now) { return Math.floor(((now / 1000 * clip.hz) % 1) * NF) % NF; }
   function tick(now) { if (!clip || app.frozen) { raf = 0; return; } var i = idx(now); if (i !== shown) { shown = i; H.redraw(); } raf = requestAnimationFrame(tick); }
   function stop() { gen++; clip = null; }
-  function draw(ctx, g) { if (!clip) return; var c = clip.f[Math.max(0, shown)]; ctx.drawImage(c, g.ax + clip.x * g.s, g.ay + clip.y * g.s, clip.w * g.s, clip.h * g.s); }
+  function draw(ctx, g) { if (!clip) return; var c = clip.f[Math.max(0, shown)]; ctx.drawImage(c, clip.x * g.s, clip.y * g.s, clip.w * g.s, clip.h * g.s); }
 
   /* ---------- M-mode ---------- */
   var mm = { on: false, ang: 0, marks: [], drag: false }, cv = $('mmStrip'), base = document.createElement('canvas'), NP = 32;
@@ -84,12 +84,12 @@
     $('mmSay').textContent = txt;
   }
   function beat() { if (mm.marks.length < 2) return null; var dt = Math.abs(mm.marks[1] - mm.marks[0]) * SPAN; return dt > 0.05 ? Math.round(60 / dt) : null; }
-  function overlay(ctx, g) { if (!mm.on || !g) return; var a = mm.ang * g.half; ctx.save(); ctx.strokeStyle = '#f2ae2e'; ctx.lineWidth = 1.4; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(g.ax + Math.sin(a) * g.R * g.s, g.ay + Math.cos(a) * g.R * g.s); ctx.lineTo(g.ax + Math.sin(a) * (g.R + g.D) * g.s, g.ay + Math.cos(a) * (g.R + g.D) * g.s); ctx.stroke(); ctx.restore(); }
+  function overlay(ctx, g) { if (!mm.on || !g) return; var a = mm.ang * g.half; ctx.save(); ctx.strokeStyle = '#f2ae2e'; ctx.lineWidth = 1.4; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(g.ax + Math.sin(a) * g.R * g.s, g.ay + Math.cos(a) * g.R * g.sy); ctx.lineTo(g.ax + Math.sin(a) * (g.R + g.D) * g.s, g.ay + Math.cos(a) * (g.R + g.D) * g.sy); ctx.stroke(); ctx.restore(); }
   function setMmode(on) { mm.on = !!on; mm.marks = []; $('mmWrap').hidden = !mm.on; $('btnMmode').setAttribute('aria-pressed', mm.on); $('echo').style.cursor = mm.on ? 'ew-resize' : ''; if (mm.on) { aim(); drawStrip(); } H.redraw(); if (app.onBeat) app.onBeat(null); }
   /* start the line through the middle of the heart when it is in the picture */
   function aim() { var r = current(); if (!r) return; var S = A.SIDX, ids = [S.EHRT, S.FCHAM], sx = 0, sy = 0, n = 0; ids.forEach(function (s) { sx += r.sx[s]; sy += r.sy[s]; n += r.cnt[s]; }); if (app.mode === 'explore' && n) mm.ang = Math.max(-0.95, Math.min(0.95, Math.atan2(sx / n, sy / n) / r.half)); else mm.ang = 0; }
   var echo = $('echo');
-  function setAng(e) { var g = H.geo(), rc = echo.getBoundingClientRect(); if (!g) return; mm.ang = Math.max(-0.97, Math.min(0.97, Math.atan2(e.clientX - rc.left - g.ax, Math.max(10, e.clientY - rc.top - g.ay)) / g.half)); mm.marks = []; H.redraw(); drawStrip(); if (app.onBeat) app.onBeat(null); }
+  function setAng(e) { var g = H.geo(), rc = echo.getBoundingClientRect(); if (!g) return; mm.ang = Math.max(-0.97, Math.min(0.97, Math.atan2(e.clientX - rc.left - g.ax, Math.max(10, (e.clientY - rc.top - g.ay) * (g.sy < 0 ? -1 : 1))) / g.half)); mm.marks = []; H.redraw(); drawStrip(); if (app.onBeat) app.onBeat(null); }
   echo.addEventListener('pointerdown', function (e) { if (!mm.on || (app.calipersArmed && app.calipersArmed())) return; mm.drag = true; echo.setPointerCapture(e.pointerId); setAng(e); e.preventDefault(); });
   echo.addEventListener('pointermove', function (e) { if (mm.drag) setAng(e); });
   ['pointerup', 'pointercancel'].forEach(function (k) { echo.addEventListener(k, function () { mm.drag = false; }); });

@@ -120,38 +120,43 @@
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     return { w: w, h: h, dpr: dpr };
   }
-  /* the wedge on the screen: apex-based raster mm → screen px is (ax + x·s, ay + y·s) */
+  /* the wedge on the screen: apex-based raster mm → screen px is (ax + x·s, ay + y·sy). sy is −s when the learner has chosen
+     the transvaginal layout with the probe at the bottom: top and bottom swap, left and right stay. Display only. */
+  function flipped() { return app.tvDown && !!TTE.WINDOWS[app.frozen ? app.frozen.win : app.win].cavity; }
   function placement(r, W, Hh) {
     var top = 22, bot = 28, Rr = r.R || 0, half = r.half || Math.PI / 4, yTop = r.yTop || 0;
     var wmm = 2 * (Rr + r.D) * Math.sin(half), hmm = Rr + r.D - yTop;
     var s = Math.min((W - 66) / wmm, (Hh - top - bot) / hmm);
-    return { ax: W / 2, ay: top - yTop * s, s: s, R: Rr, half: half, yTop: yTop, D: r.D, top: top };
+    var dn = flipped();
+    return { ax: W / 2, ay: dn ? Hh - bot + yTop * s : top - yTop * s, s: s, sy: dn ? -s : s, R: Rr, half: half, yTop: yTop, D: r.D, top: top };
   }
   function drawSector(ctx, img, r, W, Hh) {
-    var g = placement(r, W, Hh), ax = g.ax, ay = g.ay, s = g.s, halfW = r.W * r.px / 2;
+    var g = placement(r, W, Hh), ax = g.ax, ay = g.ay, s = g.s, sy = g.sy, halfW = r.W * r.px / 2;
     geo = g;
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, ax - halfW * s, ay + g.yTop * s, r.W * r.px * s, r.H * r.px * s);
-    if (app.cine && !app.frozen) app.cine.draw(ctx, g);
+    ctx.save(); ctx.translate(ax, ay); ctx.scale(1, sy < 0 ? -1 : 1);
+    ctx.drawImage(img, -halfW * s, g.yTop * s, r.W * r.px * s, r.H * r.px * s);
+    if (app.cine && !app.frozen) app.cine.draw(ctx, g);      // in the wedge's own frame: apex at the origin
+    ctx.restore();
     var ol = Echo.outline(r, 40);
     ctx.strokeStyle = 'rgba(160,170,180,.28)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ol.forEach(function (q, k) { if (k) ctx.lineTo(ax + q[0] * s, ay + q[1] * s); else ctx.moveTo(ax + q[0] * s, ay + q[1] * s); }); ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ol.forEach(function (q, k) { if (k) ctx.lineTo(ax + q[0] * s, ay + q[1] * sy); else ctx.moveTo(ax + q[0] * s, ay + q[1] * sy); }); ctx.closePath(); ctx.stroke();
     var sx = Math.min(W - 28, ax + (g.R + g.D) * Math.sin(g.half) * s + 10);
     ctx.fillStyle = '#8a929c'; ctx.font = '10px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     for (var cm = 0; cm * 10 <= g.D; cm++) {
-      var y = ay + (g.R + cm * 10) * s, major = cm % 5 === 0;
+      var y = ay + (g.R + cm * 10) * sy, major = cm % 5 === 0;
       ctx.fillRect(sx, y - 0.5, major ? 8 : 4, major ? 1.5 : 1);
       if (major && cm) ctx.fillText(cm, sx + 10, y);
     }
     // indicator marker: the side of the screen the probe's indicator points to
     var side = TTE.convention() === 'cardiac' ? 1 : -1, an = g.half * 0.8, rr = g.R + g.D * 0.06;
     ctx.fillStyle = '#f2ae2e';
-    ctx.beginPath(); ctx.arc(ax + side * (Math.sin(an) * rr * s + 8), ay + Math.cos(an) * rr * s + 4, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ax + side * (Math.sin(an) * rr * s + 8), ay + Math.cos(an) * rr * sy + (sy < 0 ? -4 : 4), 4.5, 0, Math.PI * 2); ctx.fill();
     if (app.labels) {
       var labs = Echo.labels(r, 0.8);
       ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       labs.forEach(function (l) {
-        var x = ax + l.x * s, yy = ay + l.y * s;
+        var x = ax + l.x * s, yy = ay + l.y * sy;
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(l.name, x, yy);
         ctx.fillStyle = '#9fe3ff'; ctx.fillText(l.name, x, yy);
       });
@@ -257,6 +262,7 @@
     }
     seg.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-win') === app.win); });
     $('winHint').textContent = TTE.WINDOWS[app.win].hint;
+    $('tvGroup').hidden = !TTE.WINDOWS[app.win].cavity;
     $('ringCol').hidden = app.win !== 'ruq'; $('sideCol').hidden = app.win === 'ruq';
   }
   app.setConvention = function (c) {
@@ -265,6 +271,12 @@
     document.querySelectorAll('#convSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-conv') === TTE.convention()); });
     if (app.frozen) unfreeze();
     requestRender(true);
+  };
+  app.setTvDown = function (on, boot) {              // boot: reading the saved choice must not write one
+    app.tvDown = !!on;
+    if (!boot) try { localStorage.setItem('obsim.tvdown', app.tvDown ? '1' : ''); } catch (e) { /* ignore */ }
+    document.querySelectorAll('#tvSeg button').forEach(function (b) { b.setAttribute('aria-pressed', (b.getAttribute('data-tv') === 'bottom') === app.tvDown); });
+    drawScreen();
   };
   app.beginInteraction = function () { app.interacting++; };
   app.endInteraction = function () { app.interacting = Math.max(0, app.interacting - 1); app.settleSoon(); };
@@ -549,7 +561,7 @@
   function fbPayload() {
     return { viewId: fbTarget ? fbTarget.id : 'free-explore', viewName: fbTarget ? fbTarget.name : 'Free explore', mode: app.mode,
       probeState: TTE.position() + ', ' + WIN_LABEL[app.win] + ', ' + describe(app.state) + ', image depth ' + app.imgDepth + ' mm, ' +
-        TTE.convention() + ' orientation, case: ' + caseLong(),
+        TTE.convention() + ' orientation, ' + (flipped() ? 'probe at the bottom, ' : '') + 'case: ' + caseLong(),
       result: lastResult, profile: Profile.isGuest() ? 'guest' : 'signed-in', comment: $('fbText').value.trim() };
   }
   $('fbForm').onsubmit = function (e) {
@@ -757,6 +769,8 @@
   TEE.TorsoUI.keys(app);
   if (G.ResizeObserver) new ResizeObserver(function () { drawScreen(); }).observe($('screen'));
   else G.addEventListener('resize', function () { drawScreen(); });
+  document.querySelectorAll('#tvSeg button').forEach(function (b) { b.onclick = function () { app.setTvDown(b.getAttribute('data-tv') === 'bottom'); }; });
+  try { app.setTvDown(localStorage.getItem('obsim.tvdown') === '1', true); } catch (e) { /* ignore */ }
   try { var conv = localStorage.getItem('obsim.convention'); if (conv) TTE.setConvention(conv); } catch (e) { /* ignore */ }
   document.querySelectorAll('#convSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-conv') === TTE.convention()); });
   userChip();

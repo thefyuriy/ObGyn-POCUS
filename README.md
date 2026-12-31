@@ -1,4 +1,4 @@
-# ObGyn POCUS Simulator v0.1
+# ObGyn POCUS Simulator v0.2
 © 2026 Yuriy Bronshteyn. All rights reserved.
 
 To try it: open `index.html` in this folder (Chrome, Safari or Edge). Nothing to install.

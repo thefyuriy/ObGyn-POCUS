@@ -37,16 +37,20 @@
 
   /* ---------- Measure ---------- */
   function pct(a, b) { return 100 * (a - b) / b; }
+  /* TOLERANCES (v0.2, SPEC). Published interobserver 95 % limits describe the gap between TWO people; one person's own error is that
+     divided by the square root of 2. CRL 14.6 % (Pexsters 2011) -> 10 %; BPD 6.65 % (Napolitano 2014) -> 5 %; AC 9.1 % and FL 11.1 %
+     (Sarris 2012) -> 6.5 % and 8 %; endometrium 1.02 +/- 0.82 mm between readers (PubMed 9660438) -> 1.8 mm. The mm floors for small structures, the pocket and the
+     heart rate have no published basis. */
   var KINDS = {
-    endo: { name: 'Endometrium', view: 'tv-sag', slots: ['Thickness'], unit: 'mm', stage: ['np'], ok: function (e, t) { return Math.abs(e) <= Math.max(1.5, 0.15 * t); }, how: 'Sagittal view of the uterus. Measure the bright stripe at its thickest, outer edge to outer edge, straight across.', truth: function (T) { return T.endo; } },
-    crl: { name: 'Crown-rump length', view: 'crl', slots: ['Crown to rump'], unit: 'mm', stage: ['t1'], ok: function (e, t) { return Math.abs(e) <= Math.max(1.5, 0.08 * t); }, how: 'The embryo at its longest. One caliper on the crown, one on the rump. Leave out the yolk sac.', truth: function (T) { return T.crl; }, ga: Bio.gaCRL, src: 'Robinson' },
+    endo: { name: 'Endometrium', view: 'tv-sag', slots: ['Thickness'], unit: 'mm', stage: ['np'], ok: function (e, t) { return Math.abs(e) <= 1.8; }, how: 'Sagittal view of the uterus. Measure the bright stripe at its thickest, outer edge to outer edge, straight across.', truth: function (T) { return T.endo; } },
+    crl: { name: 'Crown-rump length', view: 'crl', slots: ['Crown to rump'], unit: 'mm', stage: ['t1'], ok: function (e, t) { return Math.abs(e) <= Math.max(1.5, 0.10 * t); }, how: 'The embryo at its longest. One caliper on the crown, one on the rump. Leave out the yolk sac.', truth: function (T) { return T.crl; }, ga: Bio.gaCRL, src: 'Robinson' },
     fhr: { name: 'Heart rate, M-mode', view: null, slots: ['One beat'], unit: 'bpm', stage: ['t1', 't2'], ok: function (e, t) { return Math.abs(e) <= 0.06 * t; }, how: 'Put the M-mode line through the beating heart. On the strip mark the same point on two neighbouring beats.', truth: function (T) { return T.fhr; }, mm: true },
     bpd: { name: 'Biparietal diameter', view: 'bpd', slots: ['Outer edge to inner edge'], unit: 'mm', stage: ['t2'], ok: function (e, t) { return Math.abs(e) <= Math.max(2, 0.05 * t); }, how: 'Transthalamic plane. From the outer edge of the near skull to the inner edge of the far skull, at right angles to the midline.', truth: function (T) { return T.bpd; }, ga: Bio.gaBPD, src: 'Hadlock 1984' },
-    ac: { name: 'Abdominal circumference', view: 'ac', slots: ['Front to back of the fetus', 'Side to side'], unit: 'mm', stage: ['t2'], ok: function (e, t) { return Math.abs(e) <= 0.06 * t; }, how: 'Round section with the stomach bubble. Two diameters at right angles, skin to skin. The circumference is worked out from the two.', calc: function (m) { return Math.PI * (m[0] + m[1]) / 2; }, truth: function (T) { return T.ac; }, ga: Bio.gaAC, src: 'Hadlock 1984' },
-    fl: { name: 'Femur length', view: 'femur', slots: ['End to end of the shaft'], unit: 'mm', stage: ['t2'], ok: function (e, t) { return Math.abs(e) <= Math.max(2, 0.06 * t); }, how: 'The whole shaft, lying across the screen. One caliper on each end of the bone.', truth: function (T) { return T.fl; }, ga: Bio.gaFL, src: 'Hadlock 1984' },
+    ac: { name: 'Abdominal circumference', view: 'ac', slots: ['Front to back of the fetus', 'Side to side'], unit: 'mm', stage: ['t2'], ok: function (e, t) { return Math.abs(e) <= 0.065 * t; }, how: 'Round section with the stomach bubble. Two diameters at right angles, skin to skin. The circumference is worked out from the two.', calc: function (m) { return Math.PI * (m[0] + m[1]) / 2; }, truth: function (T) { return T.ac; }, ga: Bio.gaAC, src: 'Hadlock 1984' },
+    fl: { name: 'Femur length', view: 'femur', slots: ['End to end of the shaft'], unit: 'mm', stage: ['t2'], ok: function (e, t) { return Math.abs(e) <= Math.max(2, 0.08 * t); }, how: 'The whole shaft, lying across the screen. One caliper on each end of the bone.', truth: function (T) { return T.fl; }, ga: Bio.gaFL, src: 'Hadlock 1984' },
     dvp: { name: 'Deepest vertical pocket', view: 'pocket', slots: ['Straight up and down'], unit: 'mm', stage: ['t2'], ok: function (e, t) { return Math.abs(e) <= Math.max(6, 0.15 * t); }, how: 'Search the whole uterus with the probe upright. Measure the deepest pocket, at least 1 cm wide, free of cord and limbs, straight up and down.', truth: function (T) { return T.dvp.mm; } }
   };
-  function fluidClass(mm) { return mm < 20 ? 'low' : mm > 80 ? 'high' : 'normal'; }
+  function fluidClass(mm) { return mm < 20 ? 'low' : mm >= 80 ? 'high' : 'normal'; }
   function judge(kind, vals, state, win) {         // vals: the slot values (mm, or bpm)
     var K = KINDS[kind], T = Ob.truth(), t = K.truth(T), m = K.calc ? K.calc(vals) : vals[0], e = m - t, ok = K.ok(e, t), out = { value: m, truth: t, err: pct(m, t), ok: ok, lines: [] };
     if (K.view && state) {

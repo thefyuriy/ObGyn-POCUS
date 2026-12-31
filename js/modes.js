@@ -107,7 +107,7 @@
   }
   app.onBeat = function () { if (app.mode === 'measure' && C.KINDS[msr.kind].mm) slots(); };
   function arm(i) { if (!app.frozen) { app.freeze(); cal.slots = []; } cal.fid = app.frozen.id; delete cal.slots[i]; cal.active = i; cal.hover = null; msr.done = false; $('msrResult').hidden = true; slots(); cursor(); H.redraw(); }
-  function toMM(e) { var g = H.geo(), rc = echoCv.getBoundingClientRect(); return [(e.clientX - rc.left - g.ax) / g.s, (e.clientY - rc.top - g.ay) / g.s]; }
+  function toMM(e) { var g = H.geo(), rc = echoCv.getBoundingClientRect(); return [(e.clientX - rc.left - g.ax) / g.s, (e.clientY - rc.top - g.ay) / g.sy]; }
   echoCv.addEventListener('pointerdown', function (e) {
     if (!app.calipersArmed()) return; e.preventDefault(); var p = toMM(e), g = H.geo(), s = cal.slots[cal.active], tol = 14 / g.s;
     if (s && s.b) { cal.drag = dist(p, s.a) < tol ? 'a' : dist(p, s.b) < tol ? 'b' : null; if (cal.drag) { echoCv.setPointerCapture(e.pointerId); return; } cal.slots[cal.active] = { a: p }; }
@@ -119,7 +119,7 @@
   ['pointerup', 'pointercancel'].forEach(function (k) { echoCv.addEventListener(k, function () { cal.drag = null; }); });
   app.overlay = function (ctx, g) {
     Cine.overlay(ctx, g); if (app.mode !== 'measure' || !app.frozen || !g || cal.fid !== app.frozen.id) return;
-    function px(p) { return [g.ax + p[0] * g.s, g.ay + p[1] * g.s]; }
+    function px(p) { return [g.ax + p[0] * g.s, g.ay + p[1] * g.sy]; }
     cal.slots.forEach(function (s, i) {
       if (!s) return; var a = px(s.a), b = s.b ? px(s.b) : i === cal.active && cal.hover ? px(cal.hover) : null, col = i === cal.active ? '#f2ae2e' : '#7ee2ff'; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.6;
       [a, b].forEach(function (q) { if (!q) return; ctx.beginPath(); ctx.moveTo(q[0] - 7, q[1]); ctx.lineTo(q[0] + 7, q[1]); ctx.moveTo(q[0], q[1] - 7); ctx.lineTo(q[0], q[1] + 7); ctx.stroke(); });

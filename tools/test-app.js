@@ -14,13 +14,18 @@ else (async () => {
   const settle = p => p.waitForTimeout(1500), idle = p => p.waitForFunction(() => !ObApp.anim && !/finding/.test(document.getElementById('scrNearest').textContent), null, { timeout: 30000 });
   const go = async (p, id) => { await p.selectOption('#gotoSelect', id); await p.click('#btnGoto'); await p.waitForTimeout(60); await idle(p); await p.waitForTimeout(700); };
   // canvas point of a plane coordinate
-  const at = (p, mm) => p.evaluate(m => { const g = ObApp.hooks.geo(), r = document.getElementById('echo').getBoundingClientRect(); return [r.left + g.ax + m[0] * g.s, r.top + g.ay + m[1] * g.s]; }, mm);
+  const at = (p, mm) => p.evaluate(m => { const g = ObApp.hooks.geo(), r = document.getElementById('echo').getBoundingClientRect(); return [r.left + g.ax + m[0] * g.s, r.top + g.ay + m[1] * g.sy]; }, mm);
   if (part === 'explore') {
     let p = await open(); await settle(p); ok(await p.evaluate(() => ObApp.cine.playing()), 'heart beats at start'); await shot(p, 'explore-light');
     ok(/Gestational sac/.test(await p.textContent('#nearName')) || /Embryo/.test(await p.textContent('#nearName')), 'nearest view at start: ' + await p.textContent('#nearName'));
     await p.click('#btnMmode'); await settle(p); ok(await p.isVisible('#mmStrip'), 'strip shows'); ok(/Click the same point/.test(await p.textContent('#mmSay')), 'line crosses the heart: ' + await p.textContent('#mmSay'));
     const hz = await p.evaluate(() => T.Ob.truth().fhr / 60), bb = await p.locator('#mmStrip').boundingBox(); await p.mouse.click(bb.x + 100, bb.y + 60); await p.mouse.click(bb.x + 100 + bb.width / 2.5 / hz, bb.y + 60);
     const bpm = await p.evaluate(() => ObApp.cine.beat()); ok(Math.abs(bpm - hz * 60) < 6, 'M-mode rate ' + bpm + ' vs ' + hz * 60); await shot(p, 'explore-mmode'); await p.click('#btnMmode');
+    await p.click('#tvSeg [data-tv=bottom]'); await settle(p); ok(await p.evaluate(() => { const g = ObApp.hooks.geo(); return g.sy < 0 && g.ay > document.getElementById('echo').clientHeight / 2; }), 'transvaginal probe at the bottom'); await shot(p, 'explore-tv-bottom');
+    { // remembered across a reload: tested over http, as the live site is served. As a local file on a busy machine Chromium now and then hands the reloaded page empty storage.
+      const dir = path.join(ROOT, dist ? 'dist' : ''), srv = require('http').createServer((q, r) => { fs.readFile(path.join(dir, path.normalize(q.url.split('?')[0])), (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': /css$/.test(q.url) ? 'text/css' : /js$/.test(q.url) ? 'text/javascript' : 'text/html' }); r.end(b); }); }); await new Promise(z => srv.listen(0, '127.0.0.1', z));
+      const w = await (await br.newContext()).newPage(), up = () => w.waitForFunction(() => window.ObApp && ObApp.cine && ObApp.hooks.geo()); await w.goto('http://127.0.0.1:' + srv.address().port + '/index.html'); await up(); await w.click('#tvSeg [data-tv=bottom]'); await w.reload(); await up(); ok(await w.evaluate(() => ObApp.tvDown && ObApp.hooks.geo().sy < 0), 'the choice is remembered'); await w.close(); srv.close(); }
+    await p.click('#tvSeg [data-tv=top]'); ok(await p.evaluate(() => ObApp.hooks.geo().sy > 0), 'back to the top');
     for (const s of ['np', 't2', 't1']) {
       await p.click('[data-ctl=stage] [data-v=' + s + ']'); await p.waitForTimeout(80); await idle(p); await settle(p); await shot(p, 'explore-' + s);
       ok((await p.locator('#winSeg button').count()) === (s === 't2' ? 1 : 3), 'windows for ' + s);
@@ -49,7 +54,9 @@ else (async () => {
   }
   if (part === 'measure') {
     const p = await open(); await p.click('#modeTabs [data-mode=measure]');
-    for (const s of ['np', 't1', 't2']) { await p.click('#msrStage [data-v=' + s + ']'); await p.waitForTimeout(300); ok((await p.textContent('#scrCase')) === '', 'case hidden');
+    for (const s of ['np', 't1', 't2']) { await p.click('#msrStage [data-v=' + s + ']'); await p.waitForTimeout(300);
+      if (s === 't1') { await p.click('#tvSeg [data-tv=bottom]'); ok(await p.evaluate(() => ObApp.hooks.geo().sy < 0), 'probe at the bottom'); }   // the whole first trimester is measured with the picture flipped
+      if (s === 't2') ok(!(await p.isVisible('#tvGroup')) && await p.evaluate(() => ObApp.hooks.geo().sy > 0), 'no flip through the abdomen'); ok((await p.textContent('#scrCase')) === '', 'case hidden');
       for (const k of await p.evaluate(() => [...document.querySelectorAll('#msrKind button')].map(b => b.dataset.v))) {
         await p.click('#msrKind [data-v=' + k + ']'); await p.click('#btnMsrGo'); await p.waitForTimeout(100); await idle(p); await p.waitForTimeout(900);
         if (k === 'fhr') { const hz = await p.evaluate(() => T.Ob.truth().fhr / 60), e = await p.evaluate(() => { const c = ObApp.hooks.last().settled, S = T.Anatomy.SIDX, i = [S.EHRT, S.FCHAM]; let x = 0, y = 0, n = 0; i.forEach(q => { x += c.sx[q]; y += c.sy[q]; n += c.cnt[q]; }); return [x / n, y / n]; }), q = await at(p, e); await p.mouse.click(q[0], q[1]);

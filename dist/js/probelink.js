@@ -39,7 +39,7 @@ for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++)
 _a[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c];
 return _a;
 }
-function _i8(x) { return x < -1 ? -1 : x > 1 ? 1 : x; }
+function _ja(x) { return x < -1 ? -1 : x > 1 ? 1 : x; }
  
 function decompose(M) {
  
@@ -47,10 +47,10 @@ var n = [-M[1], -M[4], -M[7]], i = [M[0], M[3], M[6]];
  
 var _bV = [n[0], n[2], -n[1]], _aa = [i[0], i[2], -i[1]];
 var _eo = [_bV[1] * _aa[2] - _bV[2] * _aa[1], _bV[2] * _aa[0] - _bV[0] * _aa[2], _bV[0] * _aa[1] - _bV[1] * _aa[0]];
-var fan = Math.asin(_i8(_eo[2]));
+var fan = Math.asin(_ja(_eo[2]));
 var rot = Math.atan2(-_eo[0], _eo[1]);
-var _f5 = Math.cos(rot), sr = Math.sin(rot), _ba = Math.sin(fan), _i6 = Math.cos(fan);
-var _bP = [_f5, sr, 0], n2 = [sr * _ba, -_f5 * _ba, _i6];
+var _f5 = Math.cos(rot), sr = Math.sin(rot), _ba = Math.sin(fan), _i8 = Math.cos(fan);
+var _bP = [_f5, sr, 0], n2 = [sr * _ba, -_f5 * _ba, _i8];
 var rock = Math.atan2(-(_aa[0] * n2[0] + _aa[1] * n2[1] + _aa[2] * n2[2]),
 _aa[0] * _bP[0] + _aa[1] * _bP[1] + _aa[2] * _bP[2]);
 return { rot: rot * _fh, fan: fan * _fh, rock: rock * _fh };
@@ -78,7 +78,7 @@ matT: matT, matMul: matMul, decompose: decompose, Tracker: Tracker };
 (function (_d) {
 'use strict';
 var Z$ = _d.Z$ || (_d.Z$ = {});
-var _iR = [
+var _iT = [
 'wss://broker.emqx.io:8084/mqtt',
 'wss://broker.hivemq.com:8884/mqtt',
 'wss://test.mosquitto.org:8081/mqtt'
@@ -93,7 +93,7 @@ for (i = 0; i < n; i++) s += _d1[b[i] % A];
 return s;
 }
  
-function _ig(s) {
+function _ih(s) {
 var out = [], i, c;
 for (i = 0; i < s.length; i++) {
 c = s.charCodeAt(i);
@@ -103,10 +103,10 @@ else out.push(224 | c >> 12, 128 | (c >> 6) & 63, 128 | c & 63);
 }
 return out;
 }
-function _dN(s) { var b = _ig(s); return [b.length >> 8, b.length & 255].concat(b); }
-function _kX(n) { var out = []; do { var d = n % 128; n = Math.floor(n / 128); out.push(n ? d | 128 : d); } while (n); return out; }
-function _cD(type, body) { return new Uint8Array([type].concat(_kX(body.length)).concat(body)); }
-function _dq(url, _kB, _du, _kA) {
+function _dN(s) { var b = _ih(s); return [b.length >> 8, b.length & 255].concat(b); }
+function _kZ(n) { var out = []; do { var d = n % 128; n = Math.floor(n / 128); out.push(n ? d | 128 : d); } while (n); return out; }
+function _cD(type, body) { return new Uint8Array([type].concat(_kZ(body.length)).concat(body)); }
+function _dq(url, _kD, _du, _kC) {
 var self = this;
 this.ok = false; this.closed = false; this.pid = 1;
 var ws;
@@ -125,24 +125,24 @@ var _e1 = new Uint8Array(_8.length + _C.data.byteLength);
 _e1.set(_8); _e1.set(new Uint8Array(_C.data), _8.length); _8 = _e1;
 for (; ;) {  
 if (_8.length < 2) return;
-var _hm = 1, len = 0, pos = 1, d;
+var _hn = 1, len = 0, pos = 1, d;
 do {
 if (pos >= _8.length) return;
-d = _8[pos++]; len += (d & 127) * _hm; _hm *= 128;
+d = _8[pos++]; len += (d & 127) * _hn; _hn *= 128;
 } while (d & 128);
 if (_8.length < pos + len) return;
 var type = _8[0] >> 4, body = _8.subarray(pos, pos + len);
 _8 = _8.slice(pos + len);
 if (type === 2) {  
 clearTimeout(_f3);
-if (body[1] === 0) { self.ok = true; self.ping = setInterval(function () { try { ws.send(_cD(0xC0, [])); } catch (e) { } }, 25000); _kB(); }
+if (body[1] === 0) { self.ok = true; self.ping = setInterval(function () { try { ws.send(_cD(0xC0, [])); } catch (e) { } }, 25000); _kD(); }
 else { self.close(); _du(); }
 } else if (type === 3) {  
 var tl = body[0] << 8 | body[1], _bC = '', i;
 for (i = 0; i < tl; i++) _bC += String.fromCharCode(body[2 + i]);
-var _hw = body.subarray(2 + tl), _ar = '';
-try { _ar = decodeURIComponent(escape(String.fromCharCode.apply(null, _hw))); } catch (e) { _ar = String.fromCharCode.apply(null, _hw); }
-_kA(_bC, _ar);
+var _hx = body.subarray(2 + tl), _ar = '';
+try { _ar = decodeURIComponent(escape(String.fromCharCode.apply(null, _hx))); } catch (e) { _ar = String.fromCharCode.apply(null, _hx); }
+_kC(_bC, _ar);
 }
 }
 };
@@ -152,7 +152,7 @@ var body = [this.pid >> 8, this.pid & 255].concat(_dN(_bC)).concat([0]); this.pi
 try { this.ws.send(_cD(0x82, body)); } catch (e) { }
 };
 _dq.prototype.pub = function (_bC, text) {
-var body = _dN(_bC).concat(_ig(text));
+var body = _dN(_bC).concat(_ih(text));
 try { this.ws.send(_cD(0x30, body)); } catch (e) { }
 };
 _dq.prototype.close = function () {
@@ -161,7 +161,7 @@ try { this.ws.send(_cD(0xE0, [])); } catch (e) { }
 try { this.ws.close(); } catch (e) { }
 };
  
-var _hP = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
+var _hQ = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
 function _4(role, code, opts) {
 var self = this;
 opts = opts || {};
@@ -174,8 +174,8 @@ this._base = 'obg1/' + code;
 this._role = role;
 this._peerSeen = 0; this._dc = null; this._pc = null; this._mq = null;
 this._closed = false;
-var brokers = (opts.brokers || _iR).slice(), _l = 0;
-function _ic() {
+var brokers = (opts.brokers || _iT).slice(), _l = 0;
+function _id() {
 if (self._closed) return;
 if (_l >= brokers.length) { self._set('failed', 'No pairing server reachable — check the internet connection.'); return; }
 var url = brokers[_l++];
@@ -189,11 +189,11 @@ if (role === 'join') self._hello();
 function () {  
 if (self._closed) return;
 if (self._mq === _eU) { self._mq = null; if (self.state !== 'direct') self._set('connecting'); }
-_ic();
+_id();
 },
 function (_bC, _ar) { self._recv(_ar); });
 }
-_ic();
+_id();
 this._hb = setInterval(function () {
 if (self._closed) return;
 self._raw({ t: 'hb' });
@@ -244,12 +244,12 @@ return;
 }
 if (this.onmessage) try { this.onmessage(m); } catch (e) { }
 };
-function _gx(_I) {  
+function _gy(_J) {  
 return new Promise(function (_p) {
-if (_I.iceGatheringState === 'complete') return _p();
+if (_J.iceGatheringState === 'complete') return _p();
 var t = setTimeout(_p, 2500);
-_I.addEventListener('icegatheringstatechange', function () {
-if (_I.iceGatheringState === 'complete') { clearTimeout(t); _p(); }
+_J.addEventListener('icegatheringstatechange', function () {
+if (_J.iceGatheringState === 'complete') { clearTimeout(t); _p(); }
 });
 });
 }
@@ -267,11 +267,11 @@ _4.prototype._offer = function () {
 var self = this;
 if (!_d.RTCPeerConnection) return;  
 try {
-var _I = this._pc = new RTCPeerConnection(_hP);
-this._wireDc(_I.createDataChannel('probe'));
-_I.createOffer().then(function (_a) { return _I.setLocalDescription(_a); })
-.then(function () { return _gx(_I); })
-.then(function () { self._raw({ t: 'offer', sdp: _I.localDescription.sdp }); })
+var _J = this._pc = new RTCPeerConnection(_hQ);
+this._wireDc(_J.createDataChannel('probe'));
+_J.createOffer().then(function (_a) { return _J.setLocalDescription(_a); })
+.then(function () { return _gy(_J); })
+.then(function () { self._raw({ t: 'offer', sdp: _J.localDescription.sdp }); })
 .catch(function () { });
 } catch (e) { this._pc = null; }
 };
@@ -280,13 +280,13 @@ var self = this;
 if (!_d.RTCPeerConnection) return;
 this._teardownRtc();
 try {
-var _I = this._pc = new RTCPeerConnection(_hP);
-_I.ondatachannel = function (_C) { self._wireDc(_C.channel); };
-_I.setRemoteDescription({ type: 'offer', sdp: sdp })
-.then(function () { return _I.createAnswer(); })
-.then(function (a) { return _I.setLocalDescription(a); })
-.then(function () { return _gx(_I); })
-.then(function () { self._raw({ t: 'answer', sdp: _I.localDescription.sdp }); })
+var _J = this._pc = new RTCPeerConnection(_hQ);
+_J.ondatachannel = function (_C) { self._wireDc(_C.channel); };
+_J.setRemoteDescription({ type: 'offer', sdp: sdp })
+.then(function () { return _J.createAnswer(); })
+.then(function (a) { return _J.setLocalDescription(a); })
+.then(function () { return _gy(_J); })
+.then(function () { self._raw({ t: 'answer', sdp: _J.localDescription.sdp }); })
 .catch(function () { });
 } catch (e) { this._pc = null; }
 };
@@ -315,38 +315,38 @@ if (!_d.document) return;
 var Z$ = _d.Z$, Motion = Z$.Motion, Link = Z$.Link;
 function $(id) { return document.getElementById(id); }
 var _cR = new Motion.Tracker();
-var session = null, _hl = false, du = 0, dv = 0, _g8 = null;
-var _h1 = 0.35;
+var session = null, _hm = false, du = 0, dv = 0, _g9 = null;
+var _h2 = 0.35;
  
-var _j6 = { direct: 'direct link', relay: 'via relay' };
+var _j8 = { direct: 'direct link', relay: 'via relay' };
 function status(state, detail) {
 var dot = $('statusDot'), _ar = $('statusTxt');
 dot.className = state === 'direct' ? 'direct' : state === 'relay' ? 'relay' : (state === 'failed' ? 'bad' : '');
 _ar.textContent = state === 'direct' || state === 'relay' ? 'linked' :
 state === 'searching' ? 'searching…' : state === 'connecting' ? 'connecting…' :
 state === 'failed' ? 'failed' : 'not linked';
-$('linkKind').textContent = _j6[state] || '';
+$('linkKind').textContent = _j8[state] || '';
 var linked = state === 'direct' || state === 'relay';
 $('probeUI').className = linked ? 'on' : '';
 $('connectCard').style.display = linked ? 'none' : '';
 if (detail) $('connectMsg').textContent = detail;
 }
  
-function _lz(then) {
-function _ha() {
+function _lB(then) {
+function _hc() {
 _d.addEventListener('deviceorientation', function (_C) {
 var ang = (_d.screen && _d.screen.orientation && _d.screen.orientation.angle) || _d.orientation || 0;
 _cR.feed(_C.alpha, _C.beta, _C.gamma, ang);
-_hl = true;
+_hm = true;
 });
 then();
 }
 if (_d.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
 DeviceOrientationEvent.requestPermission().then(function (r) {
-if (r === 'granted') _ha();
+if (r === 'granted') _hc();
 else { $('connectMsg').textContent = 'Motion access was declined — allow it to steer the probe by tilting.'; then(); }
 }).catch(function () { $('connectMsg').textContent = 'Motion sensors need the online (https) version of this page.'; then(); });
-} else if (_d.DeviceOrientationEvent) _ha();
+} else if (_d.DeviceOrientationEvent) _hc();
 else { $('connectMsg').textContent = 'No motion sensor on this device — the drag pad still slides the probe.'; then(); }
 if (navigator.wakeLock && navigator.wakeLock.request) {  
 navigator.wakeLock.request('screen').catch(function () { });
@@ -361,15 +361,15 @@ var code = $('codeIn').value.toUpperCase().replace(/[^A-Z2-9]/g, '');
 if (code.length !== 5) { $('connectMsg').textContent = 'The code has 5 characters.'; return; }
 $('btnConnect').disabled = true;
 $('connectMsg').textContent = '';
-_lz(function () {
+_lB(function () {
 if (session) session.close();
-session = Link.join(code, { brokers: _iS() });
-var _ir = false;
+session = Link.join(code, { brokers: _iU() });
+var _is = false;
 session.onstatus = function (s, d) {
 status(s, d); $('btnConnect').disabled = false;
  
  
-if ((s === 'relay' || s === 'direct') && !_ir) { _ir = true; _cR.zero(); du = dv = 0; }
+if ((s === 'relay' || s === 'direct') && !_is) { _is = true; _cR.zero(); du = dv = 0; }
 };
 session.onmessage = function (m) {
 if (m.t === 'win') {
@@ -381,7 +381,7 @@ _cR.zero(); du = dv = 0;
 };
 });
 }
-function _iS() {  
+function _iU() {  
 try {
 var m = location.search.match(/[?&]relay=([^&]+)/);
 return m ? [decodeURIComponent(m[1])] : undefined;
@@ -392,8 +392,8 @@ var pad = $('pad'), touch = null;
 pad.addEventListener('pointerdown', function (_C) { touch = { x: _C.clientX, y: _C.clientY }; pad.classList.add('touching'); pad.setPointerCapture(_C.pointerId); _C.preventDefault(); });
 pad.addEventListener('pointermove', function (_C) {
 if (!touch) return;
-du += (_C.clientX - touch.x) * _h1;  
-dv -= (_C.clientY - touch.y) * _h1;  
+du += (_C.clientX - touch.x) * _h2;  
+dv -= (_C.clientY - touch.y) * _h2;  
 touch = { x: _C.clientX, y: _C.clientY };
 });
 function _gk() { touch = null; pad.classList.remove('touching'); }
@@ -410,12 +410,12 @@ if (h) { $('codeIn').value = h.toUpperCase(); }
  
 setInterval(function () {
 if (!session || (session.state !== 'direct' && session.state !== 'relay')) return;
-var a = _hl ? _cR.read() : null;
+var a = _hm ? _cR.read() : null;
  
  
  
  
-var _ay = {
+var _az = {
 t: 'p',
 rot: a ? Math.round(a.rot * 10) / 10 : 0,
 fan: a ? -Math.round(a.fan * 10) / 10 : 0,
@@ -425,13 +425,13 @@ press: $('pressWrap').classList.contains('on') ? (+$('press').value) / 100 : nul
 m: !!a
 };
 du = dv = 0;
-var key = JSON.stringify([_ay.rot, _ay.fan, _ay.rock, _ay.press]);
-if (!_ay.du && !_ay.dv && key === _g8) return;  
-_g8 = key;
-session.send(_ay);
-$('aRot').textContent = Math.round(_ay.rot) + '°';
-$('aFan').textContent = Math.round(_ay.fan) + '°';
-$('aRock').textContent = Math.round(_ay.rock) + '°';
+var key = JSON.stringify([_az.rot, _az.fan, _az.rock, _az.press]);
+if (!_az.du && !_az.dv && key === _g9) return;  
+_g9 = key;
+session.send(_az);
+$('aRot').textContent = Math.round(_az.rot) + '°';
+$('aFan').textContent = Math.round(_az.fan) + '°';
+$('aRock').textContent = Math.round(_az.rock) + '°';
 }, 40);
 })(typeof window !== 'undefined' ? window : globalThis);
 
