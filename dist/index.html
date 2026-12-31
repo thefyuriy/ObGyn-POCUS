@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<!-- © 2026 Yuriy Bronshteyn. All rights reserved. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ObGyn POCUS Simulator</title>
+<meta name="description" content="Browser-based obstetric and gynecologic point-of-care ultrasound simulator: transabdominal, transvaginal and flank windows, early pregnancy and its complications, and the limited second and third trimester examination, computed from the case you choose.">
+<meta name="author" content="Yuriy Bronshteyn, MD, FASE">
+<script>try{var t=localStorage.getItem('obsim.theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M6 8 A14 14 0 0 1 26 8 L29 27 A18 18 0 0 1 3 27 Z' fill='%23222'/><ellipse cx='16' cy='19' rx='8' ry='5' fill='none' stroke='%230e7a83' stroke-width='3'/></svg>">
+</head>
+<body>
+
+<!-- Netlify Forms: detected at deploy time; the feedback module posts to it. Must survive the build verbatim. -->
+<form name="view-feedback" method="POST" data-netlify="true" data-netlify-honeypot="bot-field" hidden>
+  <input type="hidden" name="form-name" value="view-feedback">
+  <input name="viewId"><input name="viewName"><input name="mode"><input name="probeState">
+  <input name="result"><input name="profile"><textarea name="comment"></textarea><input name="bot-field">
+</form>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 7 A14 14 0 0 1 26 7 L29 27 A18 18 0 0 1 3 27 Z" class="logo-a"/><ellipse cx="16" cy="18" rx="8" ry="6" fill="none" class="logo-b"/><circle cx="18" cy="19" r="2" class="logo-c"/></svg>
+    <div>
+      <h1>ObGyn POCUS Simulator</h1>
+      <p class="sub">Drive the probe. Find the pregnancy, and what threatens it. Build the case you want to see.</p>
+    </div>
+  </div>
+  <nav class="modes" id="modeTabs" role="tablist" aria-label="Mode">
+    <button type="button" role="tab" data-mode="explore" aria-selected="true" title="Free probe on any case you build">Explore</button>
+    <button type="button" role="tab" data-mode="acquire" aria-selected="false" title="Find each standard view and be scored on it">Acquire</button>
+    <button type="button" role="tab" data-mode="measure" aria-selected="false" title="Date a pregnancy, count a heart rate, measure a fluid pocket: calipers on a hidden case">Measure</button>
+    <button type="button" role="tab" data-mode="read" aria-selected="false" title="Rounds of ten images to read">Read</button>
+  </nav>
+  <div class="top-right">
+    <button class="chip-btn" id="btnUser" title="Sign in, switch user, export or erase progress"><span class="dot" aria-hidden="true"></span><span id="userLabel">Guest</span></button>
+    <button class="icon-btn" id="btnTheme" title="Light / dark" aria-label="Toggle light or dark mode">◐</button>
+    <button class="icon-btn" id="btnHelp" title="Controls and shortcuts" aria-label="Help">?</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+
+  <section class="panel probe-panel" aria-label="Probe">
+    <p class="read-note caption">In Read the images are recorded: the probe cannot be moved, and the body drawings are hidden because they would show the case.</p>
+    <div class="panel-head"><h2>Probe</h2><div class="row"><button class="link-btn" id="btnPhone" title="Use a phone in your hand as the probe — tilt and twist it to aim the plane">📱 Phone probe</button><button class="link-btn" id="btnResetProbe" title="Put the probe back at the starting position (R)">Reset</button></div></div>
+
+    <div class="field compact">
+      <div class="seg full" id="winSeg" role="group" aria-label="Window">
+      </div>
+      <p class="caption" id="winHint"></p>
+    </div>
+    <p class="caption phone-note" id="phoneDriveNote" hidden>📱 <b>The phone is driving the probe.</b> Dragging on the body drawings is off so the two cannot fight — <b>unlink the phone</b> (Phone probe → Unlink) to use the mouse again. Clicking a window still switches to it.</p>
+
+    <div class="torso-pair">
+      <div class="torso-col">
+        <div class="ctl-lbl">On the body <span class="muted">— drag up and down to slide; drag the knob to rotate</span></div>
+        <div id="torsoHost" class="torso-host"></div>
+        <p class="caption" id="unrollNote" hidden></p>
+      </div>
+      <div class="torso-col" id="sideCol">
+        <div class="ctl-lbl">From the side <span class="muted">— the body cut at the probe, front on the left, with the beam</span></div>
+        <div id="sideHost" class="side-host"></div>
+      </div>
+      <div class="torso-col" id="ringCol" hidden>
+        <div class="ctl-lbl">Around the body <span class="muted">— cross-section at the probe; drag to move around</span></div>
+        <div id="ringHost" class="ring-host"></div>
+      </div>
+    </div>
+
+  </section>
+
+  <section class="panel echo-panel" aria-label="Ultrasound image">
+    <div class="screen" id="screen">
+      <canvas id="echo" aria-label="Simulated ultrasound image"></canvas>
+      <div class="scr-tl"><span id="scrPos">Supine</span><span id="scrCase"></span></div>
+      <div class="scr-tr"><span id="scrConv">◀ indicator left</span></div>
+      <div class="scr-bl" id="scrNearest" aria-live="polite"></div>
+      <div class="scr-br"><span id="scrImgDepth">16 cm</span></div>
+      <div class="freeze" id="freezeTag" hidden>FROZEN</div>
+      <div class="offtorso" id="offTorso" hidden>The probe is off the body — slide it back.</div>
+    </div>
+    <div class="bezel">
+      <div class="bz-group"><span class="bz-lbl">Depth</span><button class="bz" id="btnDepthMinus" aria-label="Less image depth" title="Less image depth ( [ )">−</button><button class="bz" id="btnDepthPlus" aria-label="More image depth" title="More image depth ( ] )">+</button></div>
+      <button class="bz toggle" id="btnLabels" aria-pressed="true" title="L">Labels</button>
+      <button class="bz toggle" id="btnLook" aria-pressed="true" title="How the picture is drawn. Realistic: formed through a simulated beam — soft speckle that moves with the tissue, soft interfaces, bright specular edges. Grainy: the same with stronger speckle. Classic: the earlier flat paint. Display only: it never changes a score, a measurement or an answer key">Look: Realistic</button>
+      <button class="bz toggle" id="btnDetail" aria-pressed="true" title="Image detail once the probe is still: Auto picks the sharpest your machine keeps smooth · High = 2× · Max = 4× · Off = fastest">Detail: Auto</button>
+      <div class="bz-group"><span class="bz-lbl">Screen</span>
+        <div class="seg" id="convSeg" role="group" aria-label="Screen orientation convention">
+          <button type="button" data-conv="abdominal" aria-pressed="true" title="Indicator on the left of the screen">Abdominal</button>
+          <button type="button" data-conv="cardiac" aria-pressed="false" title="Indicator on the right of the screen">Cardiac</button>
+        </div>
+      </div>
+      <button class="bz toggle" id="btnMmode" aria-pressed="false" title="M-mode (M): one line of the picture over 2.5 seconds">M-mode</button>
+      <button class="bz toggle" id="btnFreezeAny" aria-pressed="false" title="Freeze the picture (F) — the probe stays put until you unfreeze">Freeze</button>
+      <button class="bz" id="btnSave" title="Save the picture on the screen as a PNG file">Save image</button>
+    </div>
+    <div class="mm-wrap" id="mmWrap" hidden>
+      <canvas id="mmStrip" aria-label="M-mode strip"></canvas>
+      <p class="caption" id="mmSay" aria-live="polite"></p>
+    </div>
+    <!-- the tilt pad, the press gauge and the readouts sit under the image, so the
+         pad can be used while the image and both body drawings stay in view -->
+    <p class="caption phone-note" id="phoneDriveNote2" hidden>📱 <b>The phone is driving the probe</b> — the tilt pad and press gauge are off until you unlink it.</p>
+    <div class="probe-row" aria-label="Tilt, press and the probe readouts">
+      <div class="pad-wrap">
+        <div class="ctl-lbl">Tilt <span class="muted">— drag the dot</span></div>
+        <div id="padHost" class="pad-host"></div>
+      </div>
+      <div class="gauge-wrap" id="gaugeHost">
+        <div class="ctl-lbl">Press</div>
+      </div>
+      <dl class="readouts" id="readouts">
+        <div><dt>Footprint</dt><dd id="roPos">—</dd></div>
+        <div><dt>Indicator</dt><dd id="roInd">—</dd></div>
+        <div><dt>Rotate</dt><dd id="roRot">—</dd></div>
+        <div><dt>Fan</dt><dd id="roFan">—</dd></div>
+        <div><dt>Rock</dt><dd id="roRock">—</dd></div>
+        <div id="roPressWrap"><dt>Press</dt><dd id="roPress">—</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="side">
+    <div class="panel task-panel">
+      <div id="exploreBody" class="mode-body">
+      <div class="nearest-card" id="nearCard"><div class="nc-k">Nearest standard view</div><div class="nc-v" id="nearName">—</div><div class="nc-s" id="nearStars"></div><p class="nc-t" id="nearTeach"></p></div>
+
+      <p class="img-line" id="imgLine" aria-live="polite"></p>
+
+      <div class="case-grp" role="group" aria-label="The case">
+        <div class="grp-h"><h3>The case</h3><button class="link-btn" id="btnCaseReset" title="Everything normal at this stage">Normal case</button></div>
+        <div id="caseCtl" class="case-ctl"></div>
+        <p class="case-line" id="caseLine"></p>
+      </div>
+
+      <label class="field"><span>Go to a view</span>
+        <div class="row"><select id="gotoSelect"></select><button class="btn primary" id="btnGoto">Go</button></div>
+      </label>
+
+      <div class="field"><span>Guided moves</span>
+        <div class="sweeps">
+          <button class="btn" data-sweep="ta">Through the abdomen: uterus, then right flank</button>
+          <button class="btn" data-sweep="tv">Transvaginal: uterus, then both ovaries</button>
+          <button class="btn" data-sweep="sac">Sweep through the gestational sac</button>
+          <button class="btn" data-sweep="adnexa">Uterus out to the right adnexa</button>
+          <button class="btn" data-sweep="six">The limited obstetric examination</button>
+          <button class="btn" data-sweep="spine">Along the fetus: head to femur</button>
+        </div>
+        <p class="caption" id="sweepCaption" aria-live="polite"></p>
+      </div>
+
+      </div>
+
+      <div id="acquireBody" class="mode-body" hidden>
+        <div class="mode-head"><h3>Acquire</h3><p class="caption">Find each standard view with the probe, starting from the window's home position. Press <b>Check</b> (Enter) when you think you have it.</p></div>
+        <div class="seg full" id="acqStage" role="group" aria-label="Stage"></div>
+        <div class="tgt-list" id="acqList" role="group" aria-label="Views to find"></div>
+        <div class="task-card">
+          <div class="tc-k">Find</div>
+          <div class="tc-v" id="acqName">—</div>
+          <p class="nc-t" id="acqReq"></p>
+        </div>
+        <div class="row wrap">
+          <button class="btn primary" id="btnAcqCheck" title="Score the probe position you have now (Enter)">Check my view</button>
+          <button class="btn" id="btnAcqHint" title="Describe the view and the next move; a hint caps the score at two stars">Hint</button>
+          <button class="btn" id="btnAcqShow" title="Move the probe to the standard view; a view you are shown does not count">Show me</button>
+          <button class="btn" id="btnAcqNext" title="The next view not yet passed">Next →</button>
+          <button class="btn" id="btnAcqCase" title="The same view in another patient: another age, lie or placenta">Another patient</button>
+        </div>
+        <p class="hint-box" id="acqHint" hidden></p>
+        <div class="result-box" id="acqResult" aria-live="polite" hidden></div>
+      </div>
+
+      <div id="measureBody" class="mode-body" hidden>
+        <div class="mode-head"><h3>Measure</h3><p class="caption">The case is hidden. Get the view, press <b>Measure</b> (it freezes the picture), click two points, then <b>Submit</b>.</p></div>
+        <div class="seg full" id="msrStage" role="group" aria-label="Stage"></div>
+        <div class="seg full wrap" id="msrKind" role="group" aria-label="What to measure"></div>
+        <p class="caption" id="msrHow"></p>
+        <div id="msrSlots" class="slots"></div>
+        <p class="est" id="msrEst" aria-live="polite"></p>
+        <p class="caption" id="msrStatus" aria-live="polite"></p>
+        <div class="row wrap"><button class="btn primary" id="btnMsrSubmit" disabled>Submit</button><button class="btn" id="btnMsrGo" title="Moves the probe to the standard view">Take me to the view</button><button class="btn" id="btnMsrNew" title="A new hidden case to measure">New case</button></div>
+        <div class="result-box" id="msrResult" aria-live="polite" hidden></div>
+      </div>
+
+      <div id="readBody" class="mode-body" hidden>
+        <div class="mode-head"><h3>Read</h3><p class="caption">Rounds of ten recorded images: early pregnancy, the right flank, the pelvis, presentation, placenta and fluid. You cannot move the probe, so read what is in front of you. Each answer is marked at once.</p></div>
+        <div id="readStart">
+          <button class="btn primary wide" id="btnReadStart">Start a round of ten</button>
+          <div class="rd-hist" id="readHist"></div>
+        </div>
+        <div id="readRun" hidden>
+          <div class="rd-prog" id="rdProg" aria-live="polite"></div>
+          <div class="task-card">
+            <div class="tc-v" id="rdTitle">—</div>
+            <p class="nc-t" id="rdAsk"></p>
+          </div>
+          <p class="rd-wait" id="rdWait" hidden>Preparing the next image…</p>
+          <div class="rd-answers" id="rdAnswers" role="group" aria-label="Your answer"></div>
+          <div class="result-box" id="rdResult" aria-live="polite" hidden></div>
+          <div class="row end"><button class="btn primary" id="btnRdNext" hidden>Next →</button></div>
+        </div>
+        <div id="readDone" hidden></div>
+      </div>
+
+      <div class="field">
+        <button class="link-btn" id="btnFb" aria-expanded="false">Something wrong with <b id="fbView">this image</b>? Tell the author</button>
+        <form id="fbForm" hidden>
+          <label class="sr-only" for="fbText">What is wrong</label>
+          <textarea id="fbText" rows="3" placeholder="What looks wrong, and what would be right?"></textarea>
+          <div class="row end"><button class="btn" type="button" id="btnFbCopy" hidden>Copy instead</button><button class="btn primary" type="submit" id="btnFbSend">Send</button></div>
+          <p class="small" id="fbStatus" role="status" hidden></p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p><strong>Teaching model only</strong> — not a diagnostic device or clinical decision tool. The anatomy is schematic and the images are computed, not recorded; tissue appearance, sizes and depths are approximations. The categories and cut-offs shown are teaching defaults from published sources; they do not replace a formal examination or local policy.</p>
+  <p class="credit">Created by Yuriy Bronshteyn, MD, FASE.</p>
+  <p class="copyright">v0.1 · Last updated: December 2026 · © 2026 Yuriy Bronshteyn. All rights reserved.</p>
+  <p>Proprietary software. No part of this application — source code, content, text, images or design — may be copied, reproduced, modified, redistributed or used to create derivative works without the prior written permission of the copyright holder.</p>
+  <p>For teaching only; not medical advice and not a diagnostic device.</p>
+</footer>
+
+<!-- dialogs -->
+<div class="modal" id="userModal" role="dialog" aria-modal="true" aria-labelledby="userTitle" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><h2 id="userTitle">Your progress</h2><button class="icon-btn" data-close aria-label="Close">×</button></div>
+    <p class="muted small">Progress is saved in this browser only. Your email just names your profile so several people can share a device — there is no password and nothing is sent anywhere.</p>
+    <form id="signinForm" class="row">
+      <label class="sr-only" for="emailInput">Email</label>
+      <input type="email" id="emailInput" placeholder="you@hospital.org" autocomplete="email" required>
+      <button class="btn primary" type="submit">Sign in</button>
+    </form>
+    <p class="small" id="signinMsg" role="status"></p>
+    <div id="profileList" class="profile-list"></div>
+    <div id="progressTable" class="progress-table"></div>
+    <div class="row wrap end">
+      <button class="btn" id="btnExport">Export progress</button>
+      <button class="btn" id="btnSignOut">Switch to guest</button>
+      <button class="btn danger" id="btnErase">Erase this profile</button>
+    </div>
+    <p class="small danger-text" id="eraseConfirm" hidden>Erase all progress for <b id="eraseWho"></b>? <button class="btn danger" id="btnEraseYes">Yes, erase</button> <button class="btn ghost" id="btnEraseNo">Cancel</button></p>
+  </div>
+</div>
+
+<div class="modal" id="phoneModal" role="dialog" aria-modal="true" aria-labelledby="phoneTitle" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><h2 id="phoneTitle">Use your phone as the probe</h2><button class="icon-btn" data-close aria-label="Close">×</button></div>
+    <div id="phonePairing">
+      <p class="muted small">Start with the phone lying <b>FLAT, screen up</b> — bottom edge toward you, top edge pointing at this screen. The amber mark on its right edge is the <b>probe indicator</b>. Tilting <b>fans</b>, turning it <b>rotates</b>, heeling it sideways <b>rocks</b>, and dragging a finger on its screen <b>slides</b>; a slider on the phone <b>presses</b>. Both devices need an internet connection; nothing personal is sent.</p>
+      <div class="phone-pair">
+        <canvas id="phoneQR" width="200" height="200" aria-label="QR code that opens the probe page on a phone"></canvas>
+        <div class="phone-code-wrap">
+          <p class="small muted" id="phoneWhere">On the phone, scan the code or open <b>this site/probe.html</b> and enter:</p>
+          <div class="phone-code" id="phoneCode" aria-live="polite">·····</div>
+          <p class="small" id="phoneStatus" role="status">Starting…</p>
+        </div>
+      </div>
+    </div>
+    <div id="phoneLinked" hidden>
+      <p class="big-ok">📱 Phone linked<span id="phoneKind" class="muted small"></span></p>
+      <p class="muted small">The probe starts lying <b>flat on the skin of the window you are in</b>, with its indicator where the phone's amber edge points. On the abdomen and in the transvaginal window the indicator then points to the patient's left; on the right flank it points to the patient's front. From there <b>one quarter turn</b> brings it to the long axis; that turn is the exercise. Tap <b>Zero</b> on the phone (lying flat, top edge toward this screen) whenever you want to re-centre. Changing window re-zeroes the phone, because the probe has moved to a new place on the body; changing the case does not. <b>While the phone is linked the mouse does not move the probe</b> — dragging on the body drawings, the tilt pad and the press gauge is switched off so the two inputs cannot fight; unlink the phone to get the mouse back. Clicking a window still switches to it, and the keyboard shortcuts still work.</p>
+      <div class="row end"><button class="btn" id="btnPhoneUnlink">Unlink phone</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><h2 id="helpTitle">How to drive the probe</h2><button class="icon-btn" data-close aria-label="Close">×</button></div>
+    <div class="help-grid">
+      <div><h3>On the body</h3>
+        <ul>
+          <li><b>Window</b>: Suprapubic, Right flank or Transvaginal before 13 weeks; the whole pregnant abdomen after that. Buttons, keys 1 to 3, or a tap on the drawing.</li>
+          <li><b>Slide</b>: drag the footprint on the front view. On the right flank, drag around the cross-section too. In the transvaginal window up and down advances or withdraws the probe.</li>
+          <li><b>Rotate</b>: drag the knob on the ring. The amber dot is the indicator, and it matches the amber dot on the picture.</li>
+          <li><b>Fan and rock</b>: drag the dot on the tilt pad. Double-tap it to level the probe.</li>
+          <li><b>From the side</b>: the body cut at the probe, with the beam drawn on it. It comes from the same model as the picture.</li>
+          <li><b>Phone probe</b>: the phone in your hand becomes the probe. The button in the Probe panel shows the code.</li>
+        </ul></div>
+      <div><h3>Keyboard</h3>
+        <table class="keys">
+          <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>slide along the body (up = toward the head)</td></tr>
+          <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>slide around the body (right = toward the front)</td></tr>
+          <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>the windows in the order of the buttons</td></tr>
+          <tr><td><kbd>Q</kbd> <kbd>E</kbd></td><td>rotate</td></tr>
+          <tr><td><kbd>W</kbd> <kbd>S</kbd></td><td>fan</td></tr>
+          <tr><td><kbd>A</kbd> <kbd>D</kbd></td><td>rock toward the feet / the head</td></tr>
+          <tr><td><kbd>Z</kbd> <kbd>X</kbd></td><td>press less / more (suprapubic)</td></tr>
+          <tr><td><kbd>F</kbd> <kbd>Space</kbd></td><td>freeze / unfreeze the picture</td></tr>
+          <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>image depth</td></tr>
+          <tr><td><kbd>M</kbd></td><td>M-mode on / off</td></tr>
+          <tr><td><kbd>Shift</kbd></td><td>fine steps</td></tr>
+          <tr><td><kbd>R</kbd></td><td>reset the probe</td></tr>
+          <tr><td><kbd>L</kbd></td><td>labels on / off</td></tr>
+        </table></div>
+      <div><h3>Reading the screen</h3>
+        <ul>
+          <li>The <b>amber dot</b> marks the side of the screen the indicator points to: left in the abdominal convention (default), right if you switch.</li>
+          <li>Dark noisy wedges are <b>shadow</b> from bone or bowel gas. Nothing behind them counts.</li>
+          <li><b>In this image</b> is measured on the picture you are looking at, not read off the case.</li>
+          <li><b>The heart</b> beats at the case's own rate once the probe is still. <b>M-mode</b> draws one line of the picture over 2.5 seconds: drag the amber line through the heart, then click two neighbouring beats on the strip.</li>
+          <li><b>Freeze</b>, <b>Save image</b>, <b>Depth</b> and <b>Detail</b> change the picture only, never a score.</li>
+        </ul></div>
+      <div><h3>The four modes</h3>
+        <ul>
+          <li><b>Explore</b>: build a case, drive the probe, and the card names the nearest standard view.</li>
+          <li><b>Acquire</b>: find a view and be scored, one to three stars, on the plane, the level and what is visible. A hint caps the score at two stars; a view you are shown does not count.</li>
+          <li><b>Measure</b>: a hidden case. Endometrium, crown-rump length, heart rate, biparietal diameter, abdominal circumference, femur, fluid pocket. The number counts only if it is taken on the right view.</li>
+          <li><b>Read</b>: ten recorded images in a round. Keys 1 to 6 answer, Enter goes on.</li>
+        </ul></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/sim.js"></script>
+</body>
+</html>
