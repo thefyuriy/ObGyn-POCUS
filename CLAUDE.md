@@ -1,7 +1,7 @@
 # ObGyn POCUS Simulator: context for continuing this work
 © 2026 Yuriy Bronshteyn. All rights reserved. Read SPEC.md, SOURCES.md and STATUS.md first.
 
-Owner: Yuriy Bronshteyn, MD, FASE, the clinical authority. Never teach him ultrasound; ask him to rule on conventions and thresholds. Non-technical: never ask him to run a command. He uses two Macs. Deliver `obgyn-simulator-vX.Y.zip` (never reuse a name), same-named folder inside, version and month in the footer.
+Owner: Yuriy Bronshteyn, MD, the clinical authority. Never teach him ultrasound; ask him to rule on conventions and thresholds. Non-technical: never ask him to run a command. He uses two Macs. Deliver `obgyn-simulator-vX.Y.zip` (never reuse a name), same-named folder inside, version and month in the footer.
 
 Rules
 1. Plain scripts on `window.TEE`, ES5, no frameworks, no template literals, runs from file://. `tools/build.js` writes `dist/`, which is what Netlify serves. The word "TEE" must not appear in any string, markup or CSS.

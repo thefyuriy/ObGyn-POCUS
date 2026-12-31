@@ -1,4 +1,4 @@
-# ObGyn POCUS Simulator — © 2026 Yuriy Bronshteyn, MD, FASE
+# ObGyn POCUS Simulator — © 2026 Yuriy Bronshteyn, MD
 [build]
   # The live site serves dist/ only — the generated folder that tools/build.js writes.
   # Publishing "." would put SPEC.md, STATUS.md, DECISIONS.md, HANDOFF.md, CLAUDE.md, tools/,
