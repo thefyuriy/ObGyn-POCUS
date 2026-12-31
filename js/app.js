@@ -518,7 +518,7 @@
     var y = Hh + top + bot / 2, near = $('scrNearest').textContent.trim();
     ctx.textAlign = 'left'; ctx.fillStyle = '#9fe3ff'; ctx.fillText(near, 14, y);
     ctx.textAlign = 'right'; ctx.fillStyle = '#6f7780'; ctx.font = '12px system-ui, sans-serif';
-    ctx.fillText('ObGyn POCUS Simulator · teaching model, not a diagnostic image · © 2026 Yuriy Bronshteyn, MD, FASE', W - 14, y);
+    ctx.fillText('ObGyn POCUS Simulator · teaching model, not a diagnostic image · © 2026 Yuriy Bronshteyn, MD', W - 14, y);
     var stamp = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
     var name = 'obgyn-sim-' + app.mode + '-' + app.win + '-' + stamp.getFullYear() + pad(stamp.getMonth() + 1) + pad(stamp.getDate()) +
       '-' + pad(stamp.getHours()) + pad(stamp.getMinutes()) + pad(stamp.getSeconds()) + '.png';
